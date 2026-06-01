@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VOID — YouTube Downloader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080808;
+    --surface: #111111;
+    --border: #222222;
+    --accent: #E8FF47;
+    --accent2: #FF4747;
+    --text: #F0F0F0;
+    --muted: #555;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px 80px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(232,255,71,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,255,71,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow blob */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 400px;
+    background: radial-gradient(ellipse, rgba(232,255,71,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 720px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+
+  .logo {
+    font-family: var(--sans);
+    font-weight: 800;
+    font-size: 48px;
+    letter-spacing: -2px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .tagline {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-left: 1px solid var(--border);
+    padding-left: 16px;
+    line-height: 1.6;
+  }
+
+  /* URL Input area */
+  .input-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .input-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .input-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .url-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 14px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  input[type="text"]::placeholder {
+    color: var(--muted);
+  }
+
+  .btn-fetch {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 0 24px;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  .btn-fetch:hover { opacity: 0.85; }
+  .btn-fetch:active { transform: scale(0.97); }
+  .btn-fetch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Options row */
+  .options-row {
+    display: flex;
+    gap: 16px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+
+  .option-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 140px;
+  }
+
+  select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 12px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23555' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  .sub-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+    cursor: pointer;
+  }
+
+  /* Custom toggle */
+  .toggle {
+    width: 36px;
+    height: 20px;
+    background: var(--border);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .toggle.on { background: var(--accent); }
+
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 14px; height: 14px;
+    background: #000;
+    transition: left 0.2s;
+  }
+
+  .toggle.on::after { left: 19px; }
+
+  .toggle-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  /* Video preview card */
+  #preview {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    margin-bottom: 24px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .preview-inner {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .thumb {
+    width: 120px;
+    height: 68px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+  }
+
+  .preview-meta { flex: 1; min-width: 0; }
+
+  .video-title {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.3;
+    margin-bottom: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .meta-chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .meta-chip span { color: var(--text); }
+
+  .sub-langs {
+    margin-top: 10px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .lang-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    background: rgba(232,255,71,0.08);
+    border: 1px solid rgba(232,255,71,0.2);
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  /* Download button */
+  .btn-download {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 24px;
+    display: block;
+  }
+
+  .btn-download:hover {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .btn-download:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  /* Progress */
+  #progress-area {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 24px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .progress-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .progress-pct {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .progress-track {
+    height: 4px;
+    background: var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  .progress-stats {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+
+  .stat {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .stat span { color: var(--text); }
+
+  .status-msg {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+    letter-spacing: 1px;
+  }
+
+  /* Result card */
+  #result-area {
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid rgba(232,255,71,0.3);
+    padding: 24px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at top left, rgba(232,255,71,0.04), transparent 60%);
+    pointer-events: none;
+  }
+
+  .result-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .result-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(232,255,71,0.2);
+  }
+
+  .result-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    line-height: 1.3;
+  }
+
+  .dl-buttons {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn-get {
+    flex: 1;
+    min-width: 140px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 20px;
+    cursor: pointer;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 0.15s;
+  }
+
+  .btn-get:hover { opacity: 0.8; }
+
+  .btn-get.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .btn-get.secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  #sub-links {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .sub-dl-btn {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 7px 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+
+  .sub-dl-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Error */
+  .error-box {
+    background: rgba(255,71,71,0.08);
+    border: 1px solid rgba(255,71,71,0.3);
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent2);
+    margin-bottom: 24px;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  /* Footer */
+  footer {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-align: center;
+    margin-top: 40px;
+    text-transform: uppercase;
+  }
+
+  /* Spinner */
+  .spin {
+    display: inline-block;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Reset btn */
+  .btn-reset {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 24px;
+  }
+  .btn-reset:hover { border-color: var(--muted); color: var(--text); }
+
+  @media (max-width: 480px) {
+    .logo { font-size: 36px; }
+    .preview-inner { flex-direction: column; }
+    .thumb { width: 100%; height: 160px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">VOID</div>
+    <div class="tagline">YouTube<br>Downloader</div>
+  </header>
+
+  <!-- Input card -->
+  <div class="input-card">
+    <div class="input-label">// paste youtube url</div>
+    <div class="url-row">
+      <input type="text" id="url-input" placeholder="https://youtube.com/watch?v=..." autocomplete="off" spellcheck="false"/>
+      <button class="btn-fetch" id="fetch-btn" onclick="fetchInfo()">FETCH</button>
+    </div>
+    <div class="options-row">
+      <div class="option-group">
+        <div class="input-label">// quality</div>
+        <select id="quality-sel">
+          <option value="best">Best (auto)</option>
+          <option value="1080">1080p</option>
+          <option value="720" selected>720p</option>
+          <option value="480">480p</option>
+          <option value="audio">Audio only (MP3)</option>
+        </select>
+      </div>
+      <div class="option-group">
+        <div class="input-label">// subtitle lang</div>
+        <select id="lang-sel">
+          <option value="en">English</option>
+          <option value="ta">Tamil</option>
+          <option value="hi">Hindi</option>
+          <option value="fr">French</option>
+          <option value="de">German</option>
+          <option value="es">Spanish</option>
+          <option value="ja">Japanese</option>
+          <option value="ko">Korean</option>
+          <option value="zh-Hans">Chinese (Simplified)</option>
+          <option value="ar">Arabic</option>
+        </select>
+      </div>
+      <div class="option-group" style="justify-content: flex-end;">
+        <div class="input-label">// subtitles</div>
+        <div class="sub-toggle" onclick="toggleSubs()">
+          <div class="toggle on" id="sub-toggle-el"></div>
+          <span class="toggle-label" id="sub-label">Enabled</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error box -->
+  <div class="error-box" id="error-box"></div>
+
+  <!-- Manage Downloads Button -->
+  <button class="btn-fetch" onclick="openManageDownloads()" style="margin-bottom: 24px; background: var(--accent2); opacity: 0.7;">📂 MANAGE DOWNLOADS</button>
+
+  <!-- Preview card -->
+  <div id="preview">
+    <div class="preview-inner">
+      <img class="thumb" id="thumb-img" src="" alt="thumbnail"/>
+      <div class="preview-meta">
+        <div class="video-title" id="vid-title">—</div>
+        <div class="meta-row">
+          <div class="meta-chip">CHANNEL <span id="vid-channel">—</span></div>
+          <div class="meta-chip">DURATION <span id="vid-duration">—</span></div>
+          <div class="meta-chip">VIEWS <span id="vid-views">—</span></div>
+        </div>
+        <div class="sub-langs" id="sub-langs-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Download button -->
+  <button class="btn-download" id="dl-btn" onclick="startDownload()" style="display:none">
+    ↓ DOWNLOAD VIDEO
+  </button>
+
+  <!-- Progress -->
+  <div id="progress-area">
+    <div class="progress-header">
+      <div class="progress-title">// downloading</div>
+      <div class="progress-pct" id="prog-pct">0%</div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill"></div>
+    </div>
+    <div class="progress-stats">
+      <div class="stat">SPEED <span id="prog-speed">—</span></div>
+      <div class="stat">ETA <span id="prog-eta">—</span></div>
+    </div>
+    <div class="status-msg" id="status-msg">initializing...</div>
+  </div>
+
+  <!-- Result -->
+  <div id="result-area">
+    <div class="result-card">
+      <div class="result-label">download ready</div>
+      <div class="result-title" id="result-title">—</div>
+      <div class="dl-buttons">
+        <button class="btn-get" id="main-dl-btn">▼ SAVE VIDEO</button>
+        <button class="btn-get" onclick="openTransfer()" style="background: var(--accent2);">📤 TRANSFER</button>
+      </div>
+      <div id="sub-links"></div>
+    </div>
+    <button class="btn-reset" onclick="resetAll()">← NEW DOWNLOAD</button>
+  </div>
+
+  <!-- File Transfer Section -->
+  <div id="transfer-section" style="display:none; margin-top: 40px; width: 100%; max-width: 600px;">
+    <div style="background: var(--surface); border: 1px solid var(--border); padding: 20px; border-radius: 2px;">
+      <div style="font-family: var(--mono); font-size: 11px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 16px;">
+        📤 Transfer to USB/Folder
+      </div>
+      
+      <div id="files-list" style="background: var(--bg); border: 1px solid var(--border); padding: 12px; margin-bottom: 12px; border-radius: 2px; max-height: 200px; overflow-y: auto; font-size: 12px; font-family: var(--mono);">
+        <div style="color: var(--muted);">Loading files...</div>
+      </div>
+
+      <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+        <input type="text" id="dest-path" placeholder="Paste destination path (e.g., D:\Videos)" 
+               style="flex: 1; min-width: 200px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; font-family: var(--mono); font-size: 11px; outline: none;" />
+        <button onclick="transferSelected()" style="background: var(--accent); color: #000; border: none; padding: 8px 16px; font-family: var(--mono); font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+          TRANSFER
+        </button>
+      </div>
+
+      <div id="transfer-status" style="font-family: var(--mono); font-size: 10px; color: var(--muted); min-height: 20px;"></div>
+    </div>
+    <button class="btn-reset" onclick="closeTransfer()" style="margin-top: 12px;">← BACK</button>
+  </div>
+
+  <footer>VOID — runs locally on localhost:5577 — no data leaves your machine</footer>
+</div>
+
+<script>
+const API = 'http://localhost:5577/api';
+let subsEnabled = true;
+let currentJobId = null;
+let pollTimer = null;
+let currentInfo = null;
+
+function toggleSubs() {
+  subsEnabled = !subsEnabled;
+  document.getElementById('sub-toggle-el').classList.toggle('on', subsEnabled);
+  document.getElementById('sub-label').textContent = subsEnabled ? 'Enabled' : 'Disabled';
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-box');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+
+function hideError() {
+  document.getElementById('error-box').style.display = 'none';
+}
+
+function formatDuration(sec) {
+  if (!sec) return '—';
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  return `${m}:${String(s).padStart(2,'0')}`;
+}
+
+function formatViews(n) {
+  if (!n) return '—';
+  if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return n;
+}
+
+async function fetchInfo() {
+  const url = document.getElementById('url-input').value.trim();
+  if (!url) { showError('Paste a YouTube URL first.'); return; }
+  hideError();
+
+  const btn = document.getElementById('fetch-btn');
+  btn.disabled = true;
+  btn.textContent = '...';
+
+  try {
+    const res = await fetch(`${API}/info`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    currentInfo = data;
+
+    document.getElementById('thumb-img').src = data.thumbnail || '';
+    document.getElementById('vid-title').textContent = data.title || '—';
+    document.getElementById('vid-channel').textContent = data.channel || '—';
+    document.getElementById('vid-duration').textContent = formatDuration(data.duration);
+    document.getElementById('vid-views').textContent = formatViews(data.view_count);
+
+    // Show available subtitle langs
+    const allLangs = [...new Set([...(data.subtitles || []), ...(data.automatic_captions || [])])];
+    const langRow = document.getElementById('sub-langs-row');
+    langRow.innerHTML = '';
+    if (allLangs.length > 0) {
+      const label = document.createElement('div');
+      label.className = 'meta-chip';
+      label.textContent = 'SUBS AVAILABLE ';
+      langRow.appendChild(label);
+      allLangs.slice(0, 12).forEach(l => {
+        const tag = document.createElement('div');
+        tag.className = 'lang-tag';
+        tag.textContent = l;
+        langRow.appendChild(tag);
+      });
+    }
+
+    document.getElementById('preview').style.display = 'block';
+    document.getElementById('dl-btn').style.display = 'block';
+  } catch (e) {
+    showError(e.message || 'Could not fetch video info. Is the server running?');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'FETCH';
+  }
+}
+
+async function startDownload() {
+  const url = document.getElementById('url-input').value.trim();
+  const quality = document.getElementById('quality-sel').value;
+  const lang = document.getElementById('lang-sel').value;
+  hideError();
+
+  document.getElementById('dl-btn').style.display = 'none';
+  document.getElementById('preview').style.display = 'none';
+  document.getElementById('progress-area').style.display = 'block';
+  document.getElementById('result-area').style.display = 'none';
+
+  try {
+    const res = await fetch(`${API}/download`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url,
+        quality,
+        with_subs: subsEnabled,
+        sub_langs: [lang]
+      })
+    });
+    const data = await res.json();
+    currentJobId = data.job_id;
+    pollStatus();
+  } catch (e) {
+    showError(e.message);
+    document.getElementById('progress-area').style.display = 'none';
+    document.getElementById('dl-btn').style.display = 'block';
+    document.getElementById('preview').style.display = 'block';
+  }
+}
+
+function pollStatus() {
+  pollTimer = setInterval(async () => {
+    try {
+      const res = await fetch(`${API}/status/${currentJobId}`);
+      const job = await res.json();
+      updateProgress(job);
+      if (job.status === 'done' || job.status === 'error') {
+        clearInterval(pollTimer);
+        if (job.status === 'done') showResult(job);
+        else {
+          showError(job.error || 'Download failed.');
+          document.getElementById('progress-area').style.display = 'none';
+          document.getElementById('dl-btn').style.display = 'block';
+          document.getElementById('preview').style.display = 'block';
+        }
+      }
+    } catch (e) { /* server might be briefly busy */ }
+  }, 800);
+}
+
+function updateProgress(job) {
+  const pct = job.progress || 0;
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-speed').textContent = job.speed || '—';
+  document.getElementById('prog-eta').textContent = job.eta || '—';
+
+  const msgs = { queued: 'queued...', downloading: 'downloading...', processing: 'merging streams...', done: 'complete.' };
+  document.getElementById('status-msg').textContent = msgs[job.status] || job.status;
+}
+
+async function showResult(job) {
+  document.getElementById('progress-area').style.display = 'none';
+  document.getElementById('result-area').style.display = 'block';
+  document.getElementById('result-title').textContent = job.title || 'Your video';
+
+  const mainBtn = document.getElementById('main-dl-btn');
+  mainBtn.onclick = () => window.open(`${API}/download-file/${currentJobId}`, '_blank');
+
+  // Fetch subtitle files
+  const subLinks = document.getElementById('sub-links');
+  subLinks.innerHTML = '';
+  try {
+    const sres = await fetch(`${API}/subtitle-files/${currentJobId}`);
+    const sdata = await sres.json();
+    if (sdata.files && sdata.files.length > 0) {
+      const label = document.createElement('div');
+      label.style.cssText = 'font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:12px;margin-bottom:6px;';
+      label.textContent = '// subtitle files';
+      subLinks.appendChild(label);
+      sdata.files.forEach(f => {
+        const a = document.createElement('a');
+        a.className = 'sub-dl-btn';
+        a.href = `${API}/download-sub/${encodeURIComponent(f)}`;
+        a.download = f;
+        a.innerHTML = `↓ ${f}`;
+        subLinks.appendChild(a);
+      });
+    }
+  } catch (e) {}
+}
+
+function resetAll() {
+  clearInterval(pollTimer);
+  currentJobId = null;
+  currentInfo = null;
+  document.getElementById('url-input').value = '';
+  document.getElementById('preview').style.display = 'none';
+  document.getElementById('dl-btn').style.display = 'none';
+  document.getElementById('progress-area').style.display = 'none';
+  document.getElementById('result-area').style.display = 'none';
+  document.getElementById('transfer-section').style.display = 'none';
+  document.getElementById('sub-links').innerHTML = '';
+  document.getElementById('prog-fill').style.width = '0%';
+  document.getElementById('prog-pct').textContent = '0%';
+  hideError();
+}
+
+async function openTransfer() {
+  document.getElementById('transfer-section').style.display = 'block';
+  document.getElementById('result-area').style.display = 'none';
+  await loadFiles();
+}
+
+function closeTransfer() {
+  const hasResult = document.getElementById('result-area').style.display === 'block' || 
+                    (document.getElementById('main-dl-btn').onclick !== null);
+  
+  document.getElementById('transfer-section').style.display = 'none';
+  document.getElementById('progress-area').style.display = 'none';
+  
+  if (hasResult || currentJobId) {
+    document.getElementById('result-area').style.display = 'block';
+  } else {
+    document.getElementById('preview').style.display = 'none';
+    document.getElementById('dl-btn').style.display = 'none';
+  }
+}
+
+async function openManageDownloads() {
+  document.getElementById('preview').style.display = 'none';
+  document.getElementById('dl-btn').style.display = 'none';
+  document.getElementById('progress-area').style.display = 'none';
+  document.getElementById('result-area').style.display = 'none';
+  document.getElementById('transfer-section').style.display = 'block';
+  await loadFiles();
+}
+
+async function loadFiles() {
+  const filesList = document.getElementById('files-list');
+  filesList.innerHTML = '<div style="color: var(--muted);">Loading...</div>';
+  try {
+    const res = await fetch(`${API}/list-downloads`);
+    const data = await res.json();
+    filesList.innerHTML = '';
+    if (data.files && data.files.length > 0) {
+      data.files.forEach(f => {
+        const div = document.createElement('div');
+        div.style.cssText = 'padding: 6px 0; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; gap: 8px;';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'file-checkbox';
+        checkbox.dataset.filename = f.name;
+        checkbox.style.cursor = 'pointer';
+        const label = document.createElement('span');
+        label.textContent = `${f.name} (${f.size_mb}MB)`;
+        label.style.flex = '1';
+        label.style.cursor = 'pointer';
+        label.onclick = () => checkbox.checked = !checkbox.checked;
+        div.appendChild(checkbox);
+        div.appendChild(label);
+        filesList.appendChild(div);
+      });
+    } else {
+      filesList.innerHTML = '<div style="color: var(--muted);">No files downloaded yet</div>';
+    }
+  } catch (e) {
+    filesList.innerHTML = `<div style="color: var(--accent2);">Error: ${e.message}</div>`;
+  }
+}
+
+async function transferSelected() {
+  const destPath = document.getElementById('dest-path').value.trim();
+  if (!destPath) {
+    showError('Enter destination path');
+    return;
+  }
+
+  const selected = Array.from(document.querySelectorAll('.file-checkbox:checked'))
+    .map(cb => cb.dataset.filename);
+  
+  if (selected.length === 0) {
+    showError('Select files to transfer');
+    return;
+  }
+
+  const status = document.getElementById('transfer-status');
+  status.textContent = 'Transferring...';
+
+  try {
+    const res = await fetch(`${API}/transfer-files`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        destination: destPath,
+        files: selected
+      })
+    });
+    const data = await res.json();
+    
+    if (res.ok) {
+      status.textContent = `✓ Transferred ${data.success_count}/${data.total} files`;
+      if (data.errors.length > 0) {
+        status.textContent += ` (${data.errors.length} errors)`;
+      }
+    } else {
+      showError(data.error || 'Transfer failed');
+    }
+  } catch (e) {
+    showError(e.message);
+  }
+}
+
+// Auto-fetch on paste
+document.getElementById('url-input').addEventListener('paste', e => {
+  setTimeout(() => {
+    const val = document.getElementById('url-input').value.trim();
+    if (val.includes('youtube.com') || val.includes('youtu.be')) fetchInfo();
+  }, 100);
+});
+
+// Enter key
+document.getElementById('url-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') fetchInfo();
+});
+</script>
+</body>
+</html>
